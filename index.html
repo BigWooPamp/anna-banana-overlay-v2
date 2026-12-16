@@ -5,59 +5,60 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<title>Anna Banana & Miguel Overlay V2</title>
+<title>Anna Banana & Miguel - GPS Overlay V2</title>
 
 <style>
 
-html,
-body {
+html, body {
     margin: 0;
     padding: 0;
+    width: 100%;
+    height: 100%;
     background: transparent;
     overflow: hidden;
 }
 
 body {
-    font-family: Arial, Helvetica, sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont,
+    "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
 
 #overlay {
-
-    position: fixed;
-
-    top: 20px;
+    position: absolute;
+    top: 15px;
     left: 50%;
-
     transform: translateX(-50%);
-
-    color: white;
-
-    font-size: 20px;
-    font-weight: 500;
 
     display: flex;
     align-items: center;
-
+    justify-content: center;
     gap: 28px;
 
+    color: white;
+    font-size: 20px;
+    font-weight: 500;
+    letter-spacing: 0.3px;
     white-space: nowrap;
 
     text-shadow:
         0 0 3px rgba(0,0,0,1),
         0 0 8px rgba(0,0,0,.95),
         0 0 12px rgba(0,0,0,.85);
+
+    pointer-events: none;
 }
 
 .divider {
-    opacity: .85;
+    color: white;
+    opacity: 0.65;
 }
 
 #location {
-    color: #FFD966;
+    color: #F7D26A;
+    font-weight: 600;
 }
 
 </style>
-
 </head>
 
 <body>
@@ -68,84 +69,180 @@ body {
 
     <span class="divider">|</span>
 
-    <span id="temp"></span>
+    <span id="temperature">Loading weather...</span>
 
     <span class="divider">|</span>
 
-    <span id="location"></span>
+    <span id="location">Connecting GPS...</span>
 
 </div>
 
 <script>
 
-async function updateOverlay() {
+// =========================================
+// ANNA BANANA & MIGUEL
+// GPS OVERLAY VERSION 2
+// =========================================
+
+// PASTE YOUR SUPABASE ENDPOINT URL BELOW.
+// Use the get-overlay-data URL WITHOUT
+// the ?device=tmobile ending.
+
+const SUPABASE_URL =
+    "PASTE_YOUR_GET_OVERLAY_DATA_ENDPOINT_HERE";
+
+// =========================================
+// IDENTIFY THE STREAMING PHONE
+// =========================================
+
+const parameters = new URLSearchParams(
+    window.location.search
+);
+
+const requestedDevice = parameters.get("device");
+
+const validDevices = [
+    "tmobile",
+    "verizon",
+    "samsung"
+];
+
+const device = validDevices.includes(requestedDevice)
+    ? requestedDevice
+    : "tmobile";
+
+// =========================================
+// UPDATE CURRENT TIME
+// =========================================
+
+function updateTime() {
 
     const now = new Date();
 
-    let hours = now.getHours();
-    const minutes = now.getMinutes().toString().padStart(2,'0');
+    const time = now.toLocaleTimeString(
+        "en-US",
+        {
+            hour: "numeric",
+            minute: "2-digit",
+            hour12: true
+        }
+    );
 
-    const ampm = hours >= 12 ? 'PM' : 'AM';
+    document.getElementById("time").textContent =
+        time;
+}
 
-    hours = hours % 12;
-    if (hours === 0) hours = 12;
+// =========================================
+// GET GPS LOCATION AND WEATHER
+// =========================================
 
-    const timeString = `${hours}:${minutes} ${ampm}`;
+let updating = false;
 
-    document.getElementById('time').textContent =
-        timeString;
+async function updateLocationAndWeather() {
 
-    document.getElementById('temp').textContent =
-        'Locating...';
+    if (updating) return;
 
-    document.getElementById('location').textContent =
-        'Getting GPS';
+    updating = true;
 
-    if (!navigator.geolocation) {
+    try {
 
-        document.getElementById('temp').textContent =
-            'No GPS';
+        const url = new URL(https://tlezqdrorgpbbmbexdui.supabase.co/functions/v1/get-overlay-data);
 
-        document.getElementById('location').textContent =
-            'Browser does not support location';
+        url.searchParams.set("device", device);
 
-        return;
-    }
+        // Prevent cached responses
+        url.searchParams.set(
+            "refresh",
+            Date.now().toString()
+        );
 
-    navigator.geolocation.getCurrentPosition(
+        const response = await fetch(
+            url.toString(),
+            {
+                method: "GET",
+                cache: "no-store"
+            }
+        );
 
-        function(position) {
+        if (!response.ok) {
+            throw new Error(
+                "Supabase error: " + response.status
+            );
+        }
 
-            const lat = position.coords.latitude.toFixed(4);
-            const lon = position.coords.longitude.toFixed(4);
+        const data = await response.json();
 
-            document.getElementById('temp').textContent =
-                lat;
+        const locationElement =
+            document.getElementById("location");
 
-            document.getElementById('location').textContent =
-                lon;
+        const temperatureElement =
+            document.getElementById("temperature");
 
-        },
+        if (data.status === "online") {
 
-        function(error) {
+            locationElement.textContent =
+                data.location || "Location unavailable";
 
-            document.getElementById('temp').textContent =
-                'GPS Blocked';
+            temperatureElement.textContent =
+                data.temperature || "Weather unavailable";
 
-            document.getElementById('location').textContent =
-                error.message;
+        } else if (data.status === "stale") {
+
+            locationElement.textContent =
+                "Location unavailable";
+
+            temperatureElement.textContent =
+                "Weather unavailable";
+
+        } else {
+
+            locationElement.textContent =
+                "Waiting for GPS";
+
+            temperatureElement.textContent =
+                "Weather unavailable";
 
         }
 
-    );
+    } catch (error) {
+
+        console.error(
+            "Overlay update failed:",
+            error
+        );
+
+        document.getElementById(
+            "location"
+        ).textContent = "Connection unavailable";
+
+        document.getElementById(
+            "temperature"
+        ).textContent = "Weather unavailable";
+
+    } finally {
+
+        updating = false;
+
+    }
 }
 
-updateOverlay();
+// =========================================
+// START OVERLAY
+// =========================================
 
-setInterval(updateOverlay, 60000);
+// Display time immediately
+updateTime();
+
+// Get latest GPS and weather
+updateLocationAndWeather();
+
+// Refresh time every minute
+setInterval(updateTime, 60000);
+
+// Refresh GPS and weather every minute
+setInterval(updateLocationAndWeather, 60000);
 
 </script>
 
 </body>
-
 </html>
