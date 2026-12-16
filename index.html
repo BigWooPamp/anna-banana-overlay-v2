@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Anna Banana & Miguel Overlay V2</title>
+
+<style>
+html, body {
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    overflow: hidden;
+}
+
+body {
+    font-family: Arial, Helvetica, sans-serif;
+}
+
+#overlay {
+    position: fixed;
+    bottom: 18px;
+    left: 20px;
+
+    color: white;
+    font-size: 22px;
+    font-weight: 600;
+
+    white-space: nowrap;
+
+    text-shadow:
+        0 0 3px rgba(0,0,0,1),
+        0 0 6px rgba(0,0,0,.95),
+        0 0 12px rgba(0,0,0,.85);
+}
+</style>
+</head>
+
+<body>
+
+<div id="overlay">
+Loading...
+</div>
+
+<script>
+
+function updateOverlay() {
+
+    const now = new Date();
+
+    let hours = now.getHours();
+    const minutes = now.getMinutes().toString().padStart(2,'0');
+
+    const ampm = hours >= 12 ? "PM" : "AM";
+
+    hours = hours % 12;
+    if (hours === 0) hours = 12;
+
+    const timeString = `${hours}:${minutes} ${ampm}`;
+
+    //
+    // Temporary sample data
+    // We'll replace these with live weather
+    // and OwnTracks location later.
+    //
+
+    const fahrenheit = 64;
+    const celsius = 18;
+
+    const location = "Beverly Hills, Los Angeles";
+
+    document.getElementById("overlay").textContent =
+        `${timeString} | ${fahrenheit}°F / ${celsius}°C | ${location}`;
+}
+
+updateOverlay();
+
+setInterval(updateOverlay, 60000);
+
+</script>
+
+</body>
+</html>
