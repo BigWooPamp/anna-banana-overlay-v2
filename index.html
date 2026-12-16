@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,7 +8,9 @@
 <title>Anna Banana & Miguel Overlay V2</title>
 
 <style>
-html, body {
+
+html,
+body {
     margin: 0;
     padding: 0;
     background: transparent;
@@ -19,28 +22,58 @@ body {
 }
 
 #overlay {
+
     position: fixed;
-    bottom: 18px;
-    left: 20px;
+
+    top: 20px;
+    left: 50%;
+
+    transform: translateX(-50%);
 
     color: white;
-    font-size: 22px;
-    font-weight: 600;
+
+    font-size: 20px;
+    font-weight: 500;
+
+    display: flex;
+    align-items: center;
+
+    gap: 28px;
 
     white-space: nowrap;
 
     text-shadow:
         0 0 3px rgba(0,0,0,1),
-        0 0 6px rgba(0,0,0,.95),
+        0 0 8px rgba(0,0,0,.95),
         0 0 12px rgba(0,0,0,.85);
 }
+
+.divider {
+    opacity: .85;
+}
+
+#location {
+    color: #FFD966;
+}
+
 </style>
+
 </head>
 
 <body>
 
 <div id="overlay">
-Loading...
+
+    <span id="time"></span>
+
+    <span class="divider">|</span>
+
+    <span id="temp"></span>
+
+    <span class="divider">|</span>
+
+    <span id="location"></span>
+
 </div>
 
 <script>
@@ -50,28 +83,37 @@ function updateOverlay() {
     const now = new Date();
 
     let hours = now.getHours();
-    const minutes = now.getMinutes().toString().padStart(2,'0');
+    const minutes = now.getMinutes().toString().padStart(2, '0');
 
-    const ampm = hours >= 12 ? "PM" : "AM";
+    const ampm = hours >= 12 ? 'PM' : 'AM';
 
     hours = hours % 12;
-    if (hours === 0) hours = 12;
+
+    if (hours === 0) {
+        hours = 12;
+    }
 
     const timeString = `${hours}:${minutes} ${ampm}`;
 
     //
     // Temporary sample data
-    // We'll replace these with live weather
-    // and OwnTracks location later.
+    // We'll replace these later
     //
 
     const fahrenheit = 64;
     const celsius = 18;
 
-    const location = "Beverly Hills, Los Angeles";
+    const location = 'Beverly Hills, Los Angeles';
 
-    document.getElementById("overlay").textContent =
-        `${timeString} | ${fahrenheit}°F / ${celsius}°C | ${location}`;
+    document.getElementById('time').textContent =
+        timeString;
+
+    document.getElementById('temp').textContent =
+        `${fahrenheit}°F / ${celsius}°C`;
+
+    document.getElementById('location').textContent =
+        location;
+
 }
 
 updateOverlay();
@@ -81,4 +123,5 @@ setInterval(updateOverlay, 60000);
 </script>
 
 </body>
+
 </html>
