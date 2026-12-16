@@ -78,42 +78,66 @@ body {
 
 <script>
 
-function updateOverlay() {
+async function updateOverlay() {
 
     const now = new Date();
 
     let hours = now.getHours();
-    const minutes = now.getMinutes().toString().padStart(2, '0');
+    const minutes = now.getMinutes().toString().padStart(2,'0');
 
     const ampm = hours >= 12 ? 'PM' : 'AM';
 
     hours = hours % 12;
-
-    if (hours === 0) {
-        hours = 12;
-    }
+    if (hours === 0) hours = 12;
 
     const timeString = `${hours}:${minutes} ${ampm}`;
-
-    //
-    // Temporary sample data
-    // We'll replace these later
-    //
-
-    const fahrenheit = 64;
-    const celsius = 18;
-
-    const location = 'Beverly Hills, Los Angeles';
 
     document.getElementById('time').textContent =
         timeString;
 
     document.getElementById('temp').textContent =
-        `${fahrenheit}°F / ${celsius}°C`;
+        'Locating...';
 
     document.getElementById('location').textContent =
-        location;
+        'Getting GPS';
 
+    if (!navigator.geolocation) {
+
+        document.getElementById('temp').textContent =
+            'No GPS';
+
+        document.getElementById('location').textContent =
+            'Browser does not support location';
+
+        return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+
+        function(position) {
+
+            const lat = position.coords.latitude.toFixed(4);
+            const lon = position.coords.longitude.toFixed(4);
+
+            document.getElementById('temp').textContent =
+                lat;
+
+            document.getElementById('location').textContent =
+                lon;
+
+        },
+
+        function(error) {
+
+            document.getElementById('temp').textContent =
+                'GPS Blocked';
+
+            document.getElementById('location').textContent =
+                error.message;
+
+        }
+
+    );
 }
 
 updateOverlay();
