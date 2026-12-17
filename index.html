@@ -2,10 +2,13 @@
 <html lang="en">
 
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<title>Anna Banana & Miguel GPS Overlay V2</title>
+<meta charset="UTF-8">
+
+<meta name="viewport"
+content="width=device-width, initial-scale=1.0">
+
+<title>Live Information Display</title>
 
 <style>
 
@@ -19,7 +22,14 @@ html, body {
 }
 
 body {
-    font-family: Arial, Helvetica, sans-serif;
+    font-family:
+        -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        Roboto,
+        Helvetica,
+        Arial,
+        sans-serif;
 }
 
 #overlay {
@@ -58,51 +68,45 @@ body {
     font-weight: 600;
 }
 
+.hidden {
+    display: none;
+}
+
 </style>
+
 </head>
 
 <body>
 
 <div id="overlay">
 
-    <span id="time">Starting...</span>
+    <span id="time"></span>
 
-    <span class="divider">|</span>
+    <span class="divider"
+          id="divider1">|</span>
 
-    <span id="temperature">Loading weather...</span>
+    <span id="temperature"></span>
 
-    <span class="divider">|</span>
+    <span class="divider"
+          id="divider2">|</span>
 
-    <span id="location">Connecting GPS...</span>
+    <span id="location"></span>
 
 </div>
 
 <script>
 
-// ========================================
-// ANNA BANANA & MIGUEL
-// GPS OVERLAY V2
-// ========================================
+// =====================================
+// DISPLAY CONFIGURATION
+// =====================================
 
-// IMPORTANT:
-// Replace the URL below with your actual
-// Supabase get-overlay-data endpoint.
-//
-// Do not put ?device=tmobile at the end.
-// Do not put API keys or passwords here.
-
-const SUPABASE_URL =
+const DATA_ENDPOINT =
 "https://tlezqdrorgpbbmbexdui.supabase.co/functions/v1/get-overlay-data";
 
-// ========================================
-// IDENTIFY THE PHONE
-// ========================================
+const parameters =
+    new URLSearchParams(window.location.search);
 
-const params = new URLSearchParams(
-    window.location.search
-);
-
-const requestedDevice = params.get("device");
+const requestedDevice = parameters.get("device");
 
 const validDevices = [
     "tmobile",
@@ -112,11 +116,11 @@ const validDevices = [
 
 const device = validDevices.includes(requestedDevice)
     ? requestedDevice
-    : "tmobile";
+    : null;
 
-// ========================================
-// GET DISPLAY ELEMENTS
-// ========================================
+// =====================================
+// DISPLAY ELEMENTS
+// =====================================
 
 const clockElement =
     document.getElementById("time");
@@ -127,46 +131,65 @@ const weatherElement =
 const locationElement =
     document.getElementById("location");
 
-// ========================================
-// CLOCK
-// ========================================
+const divider1 =
+    document.getElementById("divider1");
+
+const divider2 =
+    document.getElementById("divider2");
+
+// =====================================
+// TIME
+// =====================================
 
 function updateClock() {
 
-    try {
+    const now = new Date();
 
-        const now = new Date();
-
-        const timeText = now.toLocaleTimeString(
-            "en-US",
-            {
-                hour: "numeric",
-                minute: "2-digit",
-                hour12: true
-            }
-        );
-
-        clockElement.textContent = timeText;
-
-    } catch (error) {
-
-        console.error("Clock error:", error);
-
-        clockElement.textContent = "Time unavailable";
-
-    }
-
+    clockElement.textContent =
+        now.toLocaleTimeString("en-US", {
+            hour: "numeric",
+            minute: "2-digit",
+            hour12: true
+        });
 }
 
-// ========================================
-// GPS AND WEATHER
-// ========================================
+// =====================================
+// DISPLAY CONTROLS
+// =====================================
+
+function showOffline() {
+
+    weatherElement.textContent = "";
+    locationElement.textContent = "";
+
+    divider1.classList.add("hidden");
+    divider2.classList.add("hidden");
+}
+
+function showOnline(temperature, location) {
+
+    weatherElement.textContent =
+        temperature || "Weather unavailable";
+
+    locationElement.textContent =
+        location || "Location unavailable";
+
+    divider1.classList.remove("hidden");
+    divider2.classList.remove("hidden");
+}
+
+// =====================================
+// FETCH DISPLAY DATA
+// =====================================
 
 let requestRunning = false;
 
-async function updateGPS() {
+async function refreshDisplay() {
 
-    if (requestRunning) {
+    if (requestRunning) return;
+
+    if (!device) {
+        showOffline();
         return;
     }
 
@@ -174,29 +197,13 @@ async function updateGPS() {
 
     try {
 
-        if (
-            SUPABASE_URL.includes("YOUR_PROJECT")
-        ) {
+        const url = new URL(DATA_ENDPOINT);
 
-            weatherElement.textContent =
-                "Setup needed";
-
-            locationElement.textContent =
-                "Enter Supabase URL";
-
-            return;
-        }
-
-        const url = new URL(SUPABASE_URL);
-
-        url.searchParams.set(
-            "device",
-            device
-        );
+        url.searchParams.set("device", device);
 
         url.searchParams.set(
             "refresh",
-            Date.now().toString()
+            String(Date.now())
         );
 
         const response = await fetch(
@@ -208,95 +215,54 @@ async function updateGPS() {
         );
 
         if (!response.ok) {
-
-            throw new Error(
-                "HTTP " + response.status
-            );
-
+            throw new Error("Request failed");
         }
 
         const data = await response.json();
 
-        console.log(
-            "GPS response:",
-            data.status
-        );
-
         if (data.status === "online") {
 
-            weatherElement.textContent =
-                data.temperature ||
-                "Weather unavailable";
-
-            locationElement.textContent =
-                data.location ||
-                "Location unavailable";
-
-        } else if (data.status === "stale") {
-
-            weatherElement.textContent =
-                "Weather unavailable";
-
-            locationElement.textContent =
-                "GPS needs updating";
-
-        } else if (data.status === "waiting") {
-
-            weatherElement.textContent =
-                "Weather unavailable";
-
-            locationElement.textContent =
-                "Waiting for GPS";
+            showOnline(
+                data.temperature,
+                data.location
+            );
 
         } else {
 
-            weatherElement.textContent =
-                "Weather unavailable";
-
-            locationElement.textContent =
-                data.error || "GPS unavailable";
+            showOffline();
 
         }
 
     } catch (error) {
 
-        console.error(
-            "GPS connection error:",
-            error
-        );
+        console.error("Display unavailable", error);
 
-        weatherElement.textContent =
-            "Weather unavailable";
-
-        locationElement.textContent =
-            "Connection error";
+        // Privacy-first behavior.
+        showOffline();
 
     } finally {
 
         requestRunning = false;
 
     }
-
 }
 
-// ========================================
-// START EVERYTHING
-// ========================================
+// =====================================
+// INITIALIZE
+// =====================================
 
-// Show the clock immediately.
+showOffline();
+
 updateClock();
 
-// Check GPS and weather immediately.
-updateGPS();
+refreshDisplay();
 
-// Update the clock every 10 seconds.
-// The display does not show seconds.
 setInterval(updateClock, 10000);
 
-// Refresh GPS and weather every minute.
-setInterval(updateGPS, 60000);
+setInterval(refreshDisplay, 15000);
 
 </script>
 
 </body>
+
 </html>
